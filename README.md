@@ -22,8 +22,9 @@ Synthetic data is not safe merely because it is artificial. A generator can repr
 - **P1 attack ensemble:** rare-copy, membership-inference AUC, and sensitive-attribute inference with explicit denominators and limits
 - Release recommendation derived from independent attack flags rather than one privacy score
 - **Subgroup utility floor:** region-specific TSTR accuracy, paired bootstrap intervals, holdout eligibility counts, missing-label checks, and a release gate
+- **Constraint fidelity report:** declarative cross-column rules, per-rule denominators, bounded failing-row samples, and a release gate
 - Seeded copied-outlier experiment and deterministic removal remediation
-- 35 focused tests and Python 3.11–3.13 CI
+- 42 focused tests and Python 3.11–3.13 CI
 
 No credentials, external services, models, or network access are required.
 
@@ -66,6 +67,15 @@ all positive-label training examples from the South synthetic slice. Overall
 utility remains within budget with a 0.0333 gap, but the subgroup gate blocks
 the release because that slice can no longer train the declared binary task.
 
+## Constraint-fidelity experiment
+
+The frozen four-row fixture declares two cross-column rules: start must not
+follow end, and refund must not exceed amount. SynthSeal catches **2/2** seeded
+impossible relationships, reports four checked rows for each rule, blocks the
+candidate, and identifies two unique violating rows. Removing those rows retains
+50% of the fixture and moves mean amount from 72.5 to 90.0, making the utility
+cost of enforcement visible instead of silently presenting a repaired table.
+
 ## Architecture
 
 ```text
@@ -78,7 +88,7 @@ source rows -> conditional sampler -> synthetic candidate
 
 ## Evidence boundaries
 
-This is a portfolio-scale evaluation workflow, not a privacy guarantee. The fixture is synthetic; membership AUC is an optimistic distance attack rather than a calibrated production adversary; attribute inference uses one nearest-neighbor strategy; categorical distance is hand-designed; subgroup categories are synthetic operational slices rather than protected-class conclusions; and the generator does not provide differential privacy. Real releases require legal review, access controls, protected evaluation data, stronger attacks, purpose-specific models, and explicit privacy budgets. See [method and limitations](docs/METHOD.md), [feature backlog](docs/BACKLOG.md), and [rotation progress](docs/PROGRESS.md).
+This is a portfolio-scale evaluation workflow, not a privacy guarantee. The fixture is synthetic; membership AUC is an optimistic distance attack rather than a calibrated production adversary; attribute inference uses one nearest-neighbor strategy; categorical distance is hand-designed; subgroup categories are synthetic operational slices rather than protected-class conclusions; constraint rules are caller-authored and incomplete; and the generator does not provide differential privacy. Real releases require legal review, access controls, protected evaluation data, stronger attacks, purpose-specific models, and explicit privacy budgets. See [method and limitations](docs/METHOD.md), [feature backlog](docs/BACKLOG.md), and [rotation progress](docs/PROGRESS.md).
 
 ## License
 

@@ -28,6 +28,19 @@ or when an eligible synthetic training slice lacks either task label. The
 seeded South collapse removes the positive label from its synthetic slice; the
 subgroup gate blocks it even though the global utility gap is only 0.0333.
 
+## Constraint fidelity report
+
+Rules are declared before evaluation using a restricted DSL of six comparison
+operators, a left field, and exactly one right field or constant. Each rule
+reports rows checked, violation count and rate, missing-field failures, and at
+most five failing row indices. Any violation blocks the release candidate.
+
+The frozen fixture declares `start_day <= end_day` and `refund <= amount` over
+four rows. Both seeded violations must be detected, producing two unique
+violating rows. A remediation illustration removes them, retains 50% of rows,
+and shifts mean amount from 72.5 to 90.0. This reports enforcement cost; it does
+not endorse row deletion as the correct production remedy.
+
 ## What the results mean
 
 A small utility gap supports only this task and fixture. A low observed attack rate means this particular attack did not succeed often; it does not prove anonymity, differential privacy, or resistance to stronger adversaries.
@@ -49,4 +62,7 @@ A small utility gap supports only this task and fixture. A low observed attack r
 - Removing exposures can alter subgroup representation.
 - No differential privacy, CTGAN, relational synthesis, UI, or access-control layer is implemented.
 - Evaluation data would require protection in a real workflow.
+- Constraint coverage is only as complete and correct as the declared rules; passing does not establish semantic validity.
+- Failing row indices can expose protected evaluation records and require restricted access in production.
+- Removing violations can distort distributions and subgroup support; the demo reports one mean shift but does not optimize remediation.
 

@@ -11,6 +11,60 @@ Row = dict[str, Any]
 NUMERIC = ("age", "income", "hours")
 CATEGORICAL = ("education", "region", "target")
 
+@dataclass(frozen=True)
+class Constraint:
+    """A small, auditable cross-column or field-to-constant rule."""
+    name: str
+    left: str
+    operator: str
+    right_field: str | None = None
+    right_value: float | str | None = None
+    multiplier: float = 1.0
+    offset: float = 0.0
+
+    def __post_init__(self) -> None:
+        if not self.name.strip() or not self.left.strip():
+            raise ValueError("constraint name and left field are required")
+        if self.operator not in {"<=", ">=", "==", "!=", "<", ">"}:
+            raise ValueError("unsupported constraint operator")
+        if (self.right_field is None) == (self.right_value is None):
+            raise ValueError("constraint requires exactly one right field or value")
+        if self.right_field is not None and not self.right_field.strip():
+            raise ValueError("right field must be non-empty")
+
+def constraint_fidelity_report(rows:list[Row], constraints:list[Constraint], sample_limit:int=5) -> dict[str,Any]:
+    """Evaluate declared relationships without silently repairing the release."""
+    if not rows or not constraints:
+        raise ValueError("rows and constraints are required")
+    if sample_limit < 0 or len({rule.name for rule in constraints}) != len(constraints):
+        raise ValueError("sample limit must be non-negative and constraint names unique")
+    comparisons={"<=":lambda a,b:a<=b,">=":lambda a,b:a>=b,"==":lambda a,b:a==b,
+                 "!=":lambda a,b:a!=b,"<":lambda a,b:a<b,">":lambda a,b:a>b}
+    reports=[]
+    violating_rows:set[int]=set()
+    for rule in constraints:
+        failures=[]; missing=[]
+        for index,row in enumerate(rows):
+            fields=(rule.left,)+( (rule.right_field,) if rule.right_field is not None else () )
+            if any(field not in row or row[field] is None for field in fields):
+                missing.append(index); violating_rows.add(index); continue
+            right=row[rule.right_field] if rule.right_field is not None else rule.right_value
+            try:
+                adjusted=right*rule.multiplier+rule.offset if isinstance(right,(int,float)) else right
+                passed=comparisons[rule.operator](row[rule.left],adjusted)
+            except TypeError:
+                passed=False
+            if not passed:
+                failures.append(index); violating_rows.add(index)
+        count=len(failures)+len(missing)
+        reports.append({"name":rule.name,"rows_checked":len(rows),"violations":count,
+          "violation_rate":count/len(rows),"failed_row_indices":failures[:sample_limit],
+          "missing_field_row_indices":missing[:sample_limit],"sample_limit":sample_limit})
+    return {"rows_checked":len(rows),"constraints_checked":len(constraints),
+      "rules":reports,"violating_rows":len(violating_rows),
+      "violation_rate":len(violating_rows)/len(rows),
+      "release_gate_passed":not violating_rows}
+
 def _distance(a: Row, b: Row, scales: dict[str,float]) -> float:
     numeric=sum(((float(a[k])-float(b[k]))/scales[k])**2 for k in NUMERIC)
     categorical=sum(a[k]!=b[k] for k in ("education","region"))

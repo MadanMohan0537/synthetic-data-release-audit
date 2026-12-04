@@ -25,5 +25,10 @@ jobs:
           assert not evidence['audit']['release_gate_passed']
           assert evidence['audit']['flagged_subgroups']==['South']
           assert report['after_remediation']['subgroup_utility']['holdout_cases']==60
+          constraints=report['constraint_fidelity_experiment']
+          assert constraints['acceptance_passed']
+          assert constraints['seeded_violations']==2
+          assert constraints['detected_violations']==2
+          assert constraints['retained_rows']==2
           PY
 
